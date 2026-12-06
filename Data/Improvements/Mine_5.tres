@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_qthaa"]
+
+[resource]
+script = ExtResource("1_qthaa")
+ImprovementName = "Mantle Bore V"
+ImprovementDescription = "Planetary mantle bore and smelter"
+FamilyId = "mine"
+Tier = 5
+RequiredTechLevel = 5
+BuildTime = 7
+ResourceOutput = Dictionary[int, int]({
+1: 4000
+})
+BuildCost = Dictionary[int, int]({
+2: 14817
+})

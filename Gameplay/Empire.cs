@@ -82,12 +82,14 @@ public partial class Empire : Node, IChronicleEntity
     {
         public ImprovementResource Improvement { get; set; }
         public Star TargetStar { get; set; }
+        public ImprovementResource ReplaceImprovement { get; set; }
     }
 
     public class BuildQueueItem
     {
         public ImprovementResource Improvement { get; set; }
         public Star TargetStar { get; set; }
+        public ImprovementResource ReplaceImprovement { get; set; }
         public int StartTick { get; set; }
         public int CompletionTick { get; set; }
     }
@@ -204,12 +206,12 @@ public partial class Empire : Node, IChronicleEntity
         int count = 0;
         foreach (var req in _buildRequests)
         {
-            if (req.TargetStar == star)
+            if (req.TargetStar == star && req.ReplaceImprovement == null)
                 count++;
         }
         foreach (var item in _buildQueue)
         {
-            if (item.TargetStar == star)
+            if (item.TargetStar == star && item.ReplaceImprovement == null)
                 count++;
         }
         return count;
@@ -247,12 +249,18 @@ public partial class Empire : Node, IChronicleEntity
     }
 
     /// <summary>
-    /// Requests to build an improvement on a specific star.
+    /// Requests to build a new improvement on a specific star.
     /// </summary>
     public void QueueImprovement(ImprovementResource improvement, Star star)
     {
         if (improvement == null || star == null)
             return;
+
+        if (star.TechLevel < improvement.RequiredTechLevel)
+        {
+            GD.Print($"Empire {EmpireName} cannot queue {improvement.ImprovementName} at {star.StarName}: requires Tech Level {improvement.RequiredTechLevel} (system is Tech Level {star.TechLevel}).");
+            return;
+        }
 
         if (!HasAvailableBuildingSlot(star))
         {
@@ -262,6 +270,95 @@ public partial class Empire : Node, IChronicleEntity
 
         GD.Print($"Empire {EmpireName} requested {improvement.ImprovementName} at {star.StarName}.");
         _buildRequests.Add(new BuildRequest { Improvement = improvement, TargetStar = star });
+    }
+
+    /// <summary>
+    /// Requests an in-place upgrade from an existing installed improvement to a higher tier
+    /// on the same star, paying only the difference in build costs and consuming no extra slot.
+    /// </summary>
+    public bool QueueUpgrade(ImprovementResource targetImprovement, Star star, ImprovementResource existingImprovement)
+    {
+        if (targetImprovement == null || star == null || existingImprovement == null)
+            return false;
+
+        if (!_ownedStars.Contains(star) || !star.Improvements.Contains(existingImprovement))
+            return false;
+
+        if (star.TechLevel < targetImprovement.RequiredTechLevel)
+            return false;
+
+        if (IsUpgradePendingFor(existingImprovement, star))
+            return false;
+
+        GD.Print($"Empire {EmpireName} requested upgrade {existingImprovement.ImprovementName} -> {targetImprovement.ImprovementName} at {star.StarName}.");
+        _buildRequests.Add(new BuildRequest
+        {
+            Improvement = targetImprovement,
+            TargetStar = star,
+            ReplaceImprovement = existingImprovement,
+        });
+        return true;
+    }
+
+    public bool IsUpgradePendingFor(ImprovementResource existingImprovement, Star star)
+    {
+        if (existingImprovement == null || star == null)
+            return false;
+
+        foreach (var req in _buildRequests)
+        {
+            if (req.TargetStar == star && req.ReplaceImprovement == existingImprovement)
+                return true;
+        }
+        foreach (var item in _buildQueue)
+        {
+            if (item.TargetStar == star && item.ReplaceImprovement == existingImprovement)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Finds an owned star that has <paramref name="fromImprovement"/> installed, meets
+    /// <paramref name="toImprovement"/>'s tech level requirement, and is not already upgrading it.
+    /// </summary>
+    public Star GetUpgradeableStar(ImprovementResource fromImprovement, ImprovementResource toImprovement)
+    {
+        if (fromImprovement == null || toImprovement == null)
+            return null;
+
+        foreach (var star in _ownedStars)
+        {
+            if (star == null || !GodotObject.IsInstanceValid(star))
+                continue;
+
+            if (star.TechLevel >= toImprovement.RequiredTechLevel
+                && star.Improvements.Contains(fromImprovement)
+                && !IsUpgradePendingFor(fromImprovement, star))
+            {
+                return star;
+            }
+        }
+        return null;
+    }
+
+    private bool CanAffordRequest(BuildRequest request)
+    {
+        var costs = request.ReplaceImprovement != null
+            ? ImprovementResource.GetUpgradeCost(request.ReplaceImprovement, request.Improvement)
+            : null;
+
+        if (costs != null)
+        {
+            foreach (var cost in costs)
+            {
+                if (!ResourceStockpiles.ContainsKey(cost.Key) || ResourceStockpiles[cost.Key] < cost.Value)
+                    return false;
+            }
+            return true;
+        }
+
+        return CanAfford(request.Improvement);
     }
 
     private bool CanAfford(ImprovementResource improvement)
@@ -281,30 +378,49 @@ public partial class Empire : Node, IChronicleEntity
 
     private void StartConstruction(BuildRequest request, int currentTick)
     {
-        // Deduct resources
-        foreach (var cost in request.Improvement.BuildCost)
+        bool isUpgrade = request.ReplaceImprovement != null;
+        if (isUpgrade)
         {
-            ResourceStockpiles[cost.Key] -= cost.Value;
+            var upgradeCosts = ImprovementResource.GetUpgradeCost(request.ReplaceImprovement, request.Improvement);
+            foreach (var cost in upgradeCosts)
+            {
+                ResourceStockpiles[cost.Key] -= cost.Value;
+            }
+        }
+        else
+        {
+            foreach (var cost in request.Improvement.BuildCost)
+            {
+                ResourceStockpiles[cost.Key] -= cost.Value;
+            }
         }
 
+        int buildTime = isUpgrade
+            ? ImprovementResource.GetUpgradeBuildTime(request.ReplaceImprovement, request.Improvement)
+            : request.Improvement.BuildTime;
+
         GD.Print(
-            $"Empire {EmpireName} started construction of {request.Improvement.ImprovementName} at {request.TargetStar.StarName}. Build time: {request.Improvement.BuildTime} ticks."
+            $"Empire {EmpireName} started {(isUpgrade ? "upgrade to" : "construction of")} {request.Improvement.ImprovementName} at {request.TargetStar.StarName}. Build time: {buildTime} ticks."
         );
 
-        ChronicleEvent.Create(EventCategory.Economic, "Construction Commenced", EventPriority.Low)
+        ChronicleEvent.Create(EventCategory.Economic, isUpgrade ? "Upgrade Commenced" : "Construction Commenced", EventPriority.Low)
             .Involving(this, isPrimary: true)
             .Involving(request.TargetStar)
-            .WithTemplate("{empire} commenced construction of [b]{improvement}[/b] on {star}.")
+            .WithTemplate(isUpgrade
+                ? "{empire} commenced upgrading [b]{from}[/b] to [b]{improvement}[/b] on {star}."
+                : "{empire} commenced construction of [b]{improvement}[/b] on {star}.")
+            .WithArg("from", request.ReplaceImprovement?.ImprovementName ?? string.Empty)
             .WithArg("improvement", request.Improvement.ImprovementName)
-            .WithMetadata("build_time", request.Improvement.BuildTime)
+            .WithMetadata("build_time", buildTime)
             .Record();
 
         // Schedule completion on the event min-heap (BuildTime == 1 completes on currentTick)
-        int completionTick = currentTick + Math.Max(0, request.Improvement.BuildTime - 1);
+        int completionTick = currentTick + Math.Max(0, buildTime - 1);
         var queueItem = new BuildQueueItem
         {
             Improvement = request.Improvement,
             TargetStar = request.TargetStar,
+            ReplaceImprovement = request.ReplaceImprovement,
             StartTick = currentTick,
             CompletionTick = completionTick,
         };
@@ -945,7 +1061,7 @@ public partial class Empire : Node, IChronicleEntity
         for (int i = _buildRequests.Count - 1; i >= 0; i--)
         {
             var request = _buildRequests[i];
-            if (CanAfford(request.Improvement))
+            if (CanAffordRequest(request))
             {
                 StartConstruction(request, tickCount);
                 _buildRequests.RemoveAt(i);
@@ -958,29 +1074,48 @@ public partial class Empire : Node, IChronicleEntity
             _buildCompletionHeap.Dequeue();
             _buildQueue.Remove(item);
 
-            GD.Print(
-                $"Empire {EmpireName} completed construction of {item.Improvement.ImprovementName} at {item.TargetStar.StarName}."
-            );
-            item.TargetStar.AddImprovement(item.Improvement);
+            bool isUpgrade = item.ReplaceImprovement != null;
+            if (isUpgrade)
+            {
+                if (!item.TargetStar.UpgradeImprovement(item.ReplaceImprovement, item.Improvement))
+                {
+                    // Fallback if original facility was scrapped mid-upgrade
+                    item.TargetStar.AddImprovement(item.Improvement);
+                }
+                GD.Print(
+                    $"Empire {EmpireName} completed upgrade to {item.Improvement.ImprovementName} at {item.TargetStar.StarName}."
+                );
+            }
+            else
+            {
+                GD.Print(
+                    $"Empire {EmpireName} completed construction of {item.Improvement.ImprovementName} at {item.TargetStar.StarName}."
+                );
+                item.TargetStar.AddImprovement(item.Improvement);
+            }
 
             EventPriority facilityPriority = item.Improvement.ResourceOutput.ContainsKey(ResourceType.ShipyardProduction)
                 ? EventPriority.High
                 : EventPriority.Normal;
-            ChronicleEvent.Create(EventCategory.Economic, "Facility Completed", facilityPriority)
+            ChronicleEvent.Create(EventCategory.Economic, isUpgrade ? "Facility Upgraded" : "Facility Completed", facilityPriority)
                 .Involving(this, isPrimary: true)
                 .Involving(item.TargetStar)
-                .WithTemplate("{empire} completed construction of [b]{improvement}[/b] on {star}.")
+                .WithTemplate(isUpgrade
+                    ? "{empire} upgraded [b]{from}[/b] to [b]{improvement}[/b] on {star}."
+                    : "{empire} completed construction of [b]{improvement}[/b] on {star}.")
+                .WithArg("from", item.ReplaceImprovement?.ImprovementName ?? string.Empty)
                 .WithArg("improvement", item.Improvement.ImprovementName)
                 .Record();
         }
 
-        // 5. Process Ship Build Requests (1 active ship per star shipyard at a time)
+        // 5. Process Ship Build Requests (1 active ship per star shipyard at a time, respecting shipyard tech level)
         for (int i = _shipBuildRequests.Count - 1; i >= 0; i--)
         {
             var request = _shipBuildRequests[i];
             if (
                 request.TargetStar != null
                 && request.TargetStar.HasShipyard
+                && request.TargetStar.MaxShipyardTechLevel >= (request.Design?.RequiredTechLevel ?? 1)
                 && !IsStarBuildingShip(request.TargetStar)
                 && CanAffordShip(request.Design)
             )

@@ -53,6 +53,19 @@ public partial class Star : Node2D, IChronicleEntity
     public const int HomeSystemSize = 10;
     public const int PopulationPerSystemSize = 20000;
     public const int MinPopulationAfterColonistDeparture = 5000;
+    public const int BuildingsRequiredForNextTechLevel = 3;
+    public const int MaxTechLevel = 5;
+
+    /// <summary>
+    /// System technological development level (1..5). Having at least 3 installed improvements
+    /// of Tier &gt;= L unlocks Tech Level L + 1 in this star system.
+    /// </summary>
+    public int TechLevel { get; private set; } = 1;
+
+    /// <summary>
+    /// Highest Shipyard tier installed in this star system (0 if no shipyard).
+    /// </summary>
+    public int MaxShipyardTechLevel { get; private set; } = 0;
 
     /// <summary>
     /// Returns true if this star has enough population to spare the requested colonists
@@ -308,15 +321,40 @@ public partial class Star : Node2D, IChronicleEntity
         return true;
     }
 
+    /// <summary>
+    /// Replaces an existing lower-tier improvement in-place with an upgraded tier,
+    /// preserving the building slot count and recalculating system production and tech level.
+    /// </summary>
+    public bool UpgradeImprovement(ImprovementResource existingImprovement, ImprovementResource upgradedImprovement)
+    {
+        if (existingImprovement == null || upgradedImprovement == null)
+            return false;
+
+        int index = Improvements.IndexOf(existingImprovement);
+        if (index < 0)
+            return false;
+
+        Improvements[index] = upgradedImprovement;
+        RecalculateProduction();
+        return true;
+    }
+
     private void RecalculateProduction()
     {
         // Recalculate star productions by resetting the map and summing up all improvements
         ProductionPerTick.Clear();
+        MaxShipyardTechLevel = 0;
 
         foreach (ImprovementResource entry in Improvements)
         {
             if (entry?.ResourceOutput == null)
                 continue;
+
+            bool isShipyard = entry.ResourceOutput.TryGetValue(ResourceType.ShipyardProduction, out int spp) && spp > 0;
+            if (isShipyard && entry.Tier > MaxShipyardTechLevel)
+            {
+                MaxShipyardTechLevel = entry.Tier;
+            }
 
             foreach (var kvp in entry.ResourceOutput)
             {
@@ -333,6 +371,34 @@ public partial class Star : Node2D, IChronicleEntity
                 }
             }
         }
+
+        RecalculateTechLevel();
+    }
+
+    private void RecalculateTechLevel()
+    {
+        int level = 1;
+        while (level < MaxTechLevel)
+        {
+            int countAtOrAboveLevel = 0;
+            foreach (ImprovementResource entry in Improvements)
+            {
+                if (entry != null && entry.Tier >= level)
+                {
+                    countAtOrAboveLevel++;
+                }
+            }
+
+            if (countAtOrAboveLevel >= BuildingsRequiredForNextTechLevel)
+            {
+                level++;
+            }
+            else
+            {
+                break;
+            }
+        }
+        TechLevel = level;
     }
 
     public void _on_area_2d_input_event(Viewport viewport, InputEvent @event, int shape_idx)

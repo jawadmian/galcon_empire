@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_8vleo"]
+
+[resource]
+script = ExtResource("1_8vleo")
+ImprovementName = "Starforge Foundry V"
+ImprovementDescription = "Supreme starforge foundry for Tier 5 hulls."
+FamilyId = "shipyard"
+Tier = 5
+RequiredTechLevel = 5
+BuildTime = 7
+ResourceOutput = Dictionary[int, int]({
+3: 50
+})
+BuildCost = Dictionary[int, int]({
+1: 37060,
+2: 18530
+})

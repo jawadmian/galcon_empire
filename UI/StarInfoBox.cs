@@ -263,7 +263,7 @@ public partial class StarInfoBox : Control
 
         if (_typeLabel != null)
         {
-            _typeLabel.Text = Star.GetTypeName(_currentStar.StarType).ToUpperInvariant();
+            _typeLabel.Text = $"{Star.GetTypeName(_currentStar.StarType).ToUpperInvariant()} | TECH LVL {_currentStar.TechLevel}";
             _typeLabel.SelfModulate = _currentStar.StarColor;
         }
 

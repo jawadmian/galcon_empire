@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_6pdoy"]
+
+[resource]
+script = ExtResource("1_6pdoy")
+ImprovementName = "Imperial Clearinghouse V"
+ImprovementDescription = "Grand imperial commerce megastructure"
+FamilyId = "market"
+Tier = 5
+RequiredTechLevel = 5
+BuildTime = 6
+ResourceOutput = Dictionary[int, int]({
+2: 4000
+})
+BuildCost = Dictionary[int, int]({
+0: 14824
+})

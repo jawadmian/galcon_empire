@@ -27,6 +27,8 @@ This document maps the AI advisor abstraction, time-sliced update manager, async
 | `Production_<ResourceType>` | `long` | `Empire.ProductionPerTick[type]` (note: `Production_Food` is signed net food balance) |
 | `OwnedStarsCount` | `int` | `Empire.OwnedStars.Count` |
 | `AvailableBuildingSlots` | `int` | Sum of `MaxImprovements - (Improvements.Count + Pending)` across all owned stars |
+| `MaxStarTechLevel` | `int` | Highest `Star.TechLevel` across all owned stars |
+| `HasUpgradeable_<FamilyId>_T<Tier>` | `bool` | Whether any owned star (`TechLevel >= next.RequiredTechLevel`) has an installed `<FamilyId>` tier `<Tier>` building not already pending upgrade |
 | `HasShipyard` | `bool` | `Empire.HasShipyard()` (completed on any star OR pending in build queue) |
 | `ShipyardProduction` | `int` | Total local `StarShipyardProduction` across all owned stars |
 | `HasColonyShip` | `bool` | Empire owns a fleet with `ShipAbility.Colonize` OR has one pending/building |
@@ -52,7 +54,8 @@ In `GoapAdvisor.FormulatePlanAsync()`, all valid unachieved goals with `Priority
 
 | Action | File | Cost | Preconditions | Planning Effects | Runtime `Perform()` |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| `BuildImprovementAction` | [BuildImprovementAction.cs](../../Gameplay/AI/Actions/BuildImprovementAction.cs) | `BuildTime` (`2–3`) | `OwnedStarsCount > 0`, `AvailableBuildingSlots > 0`, stockpiles cover `BuildCost` | Deducts costs, adds `ResourceOutput`, sets `HasShipyard = true` if outputting `ShipyardProduction`, decrements `AvailableBuildingSlots` | Calls `empire.QueueImprovement()` on `GetStarWithAvailableBuildingSlot()` |
+| `BuildImprovementAction` | [BuildImprovementAction.cs](../../Gameplay/AI/Actions/BuildImprovementAction.cs) | `BuildTime` (`2–7`) | `OwnedStarsCount > 0`, `AvailableBuildingSlots > 0`, `MaxStarTechLevel >= RequiredTechLevel`, stockpiles cover `BuildCost` | Deducts costs, adds `ResourceOutput`, sets `HasShipyard = true` if outputting `ShipyardProduction`, decrements `AvailableBuildingSlots` | Calls `empire.QueueImprovement()` on `GetStarWithAvailableBuildingSlot()` |
+| `UpgradeImprovementAction` | [UpgradeImprovementAction.cs](../../Gameplay/AI/Actions/UpgradeImprovementAction.cs) | `Max(1, To.BuildTime - From.BuildTime)` | `OwnedStarsCount > 0`, `MaxStarTechLevel >= To.RequiredTechLevel`, `HasUpgradeable_<FamilyId>_T<Tier>`, stockpiles cover `GetUpgradeCost(from, to)` | Deducts upgrade cost delta, adds output delta `(To - From)` | Calls `empire.QueueUpgrade(_to, star, _from)` on `GetUpgradeableStar(_from, _to)` |
 | `BuildColonyShipAction` | [BuildColonyShipAction.cs](../../Gameplay/AI/Actions/BuildColonyShipAction.cs) | `2.0` | `HasShipyard`, `!HasColonyShip`, stockpiles cover `design.ResourceCosts` | Deducts costs, sets `HasColonyShip = true` and `HasIdleColonyShip = true` | Fire-and-forget `empire.QueueShip(_design)` |
 | `ColonizeAction` | [ColonizeAction.cs](../../Gameplay/AI/Actions/ColonizeAction.cs) | `2.0` | `HasIdleColonyShip && HasUnownedStars` | `HasColonyShip = false`, `HasIdleColonyShip = false`, `OwnedStarsCount + 1` | Dispatches idle colony fleet to nearest unowned star via `fleet.OrderColonize()` |
 | `ScrapShipAction` | [ScrapShipAction.cs](../../Gameplay/AI/Actions/ScrapShipAction.cs) | `3.0` | `HasScrappableShip && ShipCount > 0` | Adds `ScrappableShipUpkeep_*` back to `Production_*`, decrements `ShipCount` | Calls `empire.ScrapShip(empire.GetMostExpensiveScrapCandidateShip())` |

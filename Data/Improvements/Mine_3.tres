@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_htosd"]
+
+[resource]
+script = ExtResource("1_htosd")
+ImprovementName = "Deep Core Mine III"
+ImprovementDescription = "Automated crustal ore refinery"
+FamilyId = "mine"
+Tier = 3
+RequiredTechLevel = 3
+BuildTime = 5
+ResourceOutput = Dictionary[int, int]({
+1: 3000
+})
+BuildCost = Dictionary[int, int]({
+2: 5442
+})

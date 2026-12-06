@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="ImprovementResource" load_steps=2 format=3 uid="uid://bqjklh2ih7q1j"]
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
 
-[ext_resource type="Script" uid="uid://dlw4b8trmmkgu" path="res://Data/ImprovementResource.cs" id="1_babkj"]
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_babkj"]
 
 [resource]
 script = ExtResource("1_babkj")
 ImprovementName = "Farm"
 ImprovementDescription = "A basic farm for producing food"
+FamilyId = "farm"
 BuildTime = 2
 ResourceOutput = Dictionary[int, int]({
 0: 500

@@ -248,4 +248,73 @@ public partial class EmpireTests
         AssertThat(empire.UpkeepPerTick[ResourceType.Money]).IsEqual(0L);
         AssertThat(empire.ProductionPerTick[ResourceType.Ore]).IsEqual(0L);
     }
+
+    [TestCase]
+    public void TestStarTechLevelProgression()
+    {
+        var star = new Star { StarName = "ResearchHub", MaxImprovements = 6 };
+        _createdNodes.Add(star);
+
+        AssertThat(star.TechLevel).IsEqual(1);
+
+        var mine1 = new ImprovementResource { ImprovementName = "Mine I", FamilyId = "mine", Tier = 1, RequiredTechLevel = 1, BuildTime = 1 };
+        var mine2 = new ImprovementResource { ImprovementName = "Mine II", FamilyId = "mine", Tier = 2, RequiredTechLevel = 2, BuildTime = 2 };
+
+        star.AddImprovement(mine1);
+        star.AddImprovement(mine1);
+        AssertThat(star.TechLevel).IsEqual(1);
+
+        // 3rd Tier-1 building unlocks TechLevel 2
+        star.AddImprovement(mine1);
+        AssertThat(star.TechLevel).IsEqual(2);
+
+        // Upgrading 2 of them keeps TechLevel 2; upgrading the 3rd to Tier 2 unlocks TechLevel 3
+        AssertThat(star.UpgradeImprovement(mine1, mine2)).IsTrue();
+        AssertThat(star.UpgradeImprovement(mine1, mine2)).IsTrue();
+        AssertThat(star.TechLevel).IsEqual(2);
+
+        AssertThat(star.UpgradeImprovement(mine1, mine2)).IsTrue();
+        AssertThat(star.TechLevel).IsEqual(3);
+    }
+
+    [TestCase]
+    public void TestUpgradeInPlaceDifferenceCostAndSlotPreservation()
+    {
+        var empire = CreateTestEmpire();
+        var star = empire.HomeStar;
+        star.MaxImprovements = 3;
+        star.BaseFoodProduction = 0;
+
+        var mine1 = new ImprovementResource { ImprovementName = "Mine I", FamilyId = "mine", Tier = 1, RequiredTechLevel = 1, BuildTime = 2 };
+        mine1.BuildCost[ResourceType.Money] = 1999;
+        mine1.ResourceOutput[ResourceType.Ore] = 2000;
+
+        var mine2 = new ImprovementResource { ImprovementName = "Mine II", FamilyId = "mine", Tier = 2, RequiredTechLevel = 2, BuildTime = 4 };
+        mine2.BuildCost[ResourceType.Money] = 3298;
+        mine2.ResourceOutput[ResourceType.Ore] = 2500;
+
+        // 3 Tier-1 mines fill all 3 slots and unlock TechLevel 2
+        star.AddImprovement(mine1);
+        star.AddImprovement(mine1);
+        star.AddImprovement(mine1);
+        AssertThat(star.TechLevel).IsEqual(2);
+        AssertThat(empire.HasAvailableBuildingSlot(star)).IsFalse();
+
+        // Difference cost is 3298 - 1999 = 1299. Give empire 1500 (< 3298 full cost, >= 1299 upgrade cost).
+        empire.ResourceStockpiles[ResourceType.Money] = 1500;
+        empire.QueueUpgrade(mine2, star, mine1);
+
+        // Tick 1: starts upgrade construction, deducts 120 Money upkeep (3 * 40) and 1299 diff cost -> 81
+        empire.UpdateTick(1);
+        AssertThat(empire.ResourceStockpiles[ResourceType.Money]).IsEqual(81L);
+
+        // Upgrade build time = Max(1, 4 - (2 / 2)) = 3 ticks -> completes on tick 4
+        empire.UpdateTick(2);
+        empire.UpdateTick(3);
+        empire.UpdateTick(4);
+
+        AssertThat(star.Improvements.Count).IsEqual(3);
+        AssertThat(star.Improvements).Contains(mine2);
+        AssertThat(empire.ProductionPerTick[ResourceType.Ore]).IsEqual(6500L);
+    }
 }

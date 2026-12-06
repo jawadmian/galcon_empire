@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_lfue4"]
+
+[resource]
+script = ExtResource("1_lfue4")
+ImprovementName = "Orbital Shipyard II"
+ImprovementDescription = "Expanded orbital slips for Tier 2 hulls."
+FamilyId = "shipyard"
+Tier = 2
+RequiredTechLevel = 2
+BuildTime = 4
+ResourceOutput = Dictionary[int, int]({
+3: 31
+})
+BuildCost = Dictionary[int, int]({
+1: 8250,
+2: 4125
+})

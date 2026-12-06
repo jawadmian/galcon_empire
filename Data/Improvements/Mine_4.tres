@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_yxuew"]
+
+[resource]
+script = ExtResource("1_yxuew")
+ImprovementName = "Quantum Extractor IV"
+ImprovementDescription = "High-energy matter extraction facility"
+FamilyId = "mine"
+Tier = 4
+RequiredTechLevel = 4
+BuildTime = 6
+ResourceOutput = Dictionary[int, int]({
+1: 3500
+})
+BuildCost = Dictionary[int, int]({
+2: 8980
+})

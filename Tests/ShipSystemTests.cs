@@ -787,4 +787,62 @@ public partial class ShipSystemTests
         empire.Free();
         home.Free();
     }
+
+    [TestCase]
+    public void TestShipyardTechLevelGating()
+    {
+        var empire = new Empire { EmpireName = "Shipwrights", EmpireColor = Colors.Cyan };
+        var star = new Star { StarName = "YardStar", MaxImprovements = 5, StarPopulation = 10000 };
+        empire.HomeStar = star;
+
+        var shipyard1 = new ImprovementResource
+        {
+            ImprovementName = "Orbital Shipyard",
+            FamilyId = "shipyard",
+            Tier = 1,
+            RequiredTechLevel = 1,
+            BuildTime = 1,
+        };
+        shipyard1.ResourceOutput[ResourceType.ShipyardProduction] = 25;
+
+        var shipyard2 = new ImprovementResource
+        {
+            ImprovementName = "Orbital Shipyard II",
+            FamilyId = "shipyard",
+            Tier = 2,
+            RequiredTechLevel = 2,
+            BuildTime = 1,
+        };
+        shipyard2.ResourceOutput[ResourceType.ShipyardProduction] = 50;
+
+        var tier2Design = new ShipDesignResource
+        {
+            DesignName = "Cruiser",
+            ProductionCost = 50,
+            Speed = 40f,
+            RequiredTechLevel = 2,
+        };
+
+        star.AddImprovement(shipyard1);
+        AssertThat(star.MaxShipyardTechLevel).IsEqual(1);
+
+        // Tier-1 shipyard cannot start building a RequiredTechLevel = 2 ship
+        empire.QueueShip(tier2Design, star);
+        empire.UpdateTick(1);
+        AssertThat(empire.OwnedFleets.Count).IsEqual(0);
+
+        // Upgrading shipyard to Tier 2 unlocks MaxShipyardTechLevel == 2 and allows construction
+        AssertThat(star.UpgradeImprovement(shipyard1, shipyard2)).IsTrue();
+        AssertThat(star.MaxShipyardTechLevel).IsEqual(2);
+
+        empire.UpdateTick(2);
+        AssertThat(empire.OwnedFleets.Count).IsEqual(1);
+
+        foreach (var fleet in empire.OwnedFleets)
+        {
+            if (GodotObject.IsInstanceValid(fleet)) fleet.Free();
+        }
+        empire.Free();
+        star.Free();
+    }
 }

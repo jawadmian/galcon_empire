@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_stqb6"]
+
+[resource]
+script = ExtResource("1_stqb6")
+ImprovementName = "Trade Hub II"
+ImprovementDescription = "Regional starlane trade hub"
+FamilyId = "market"
+Tier = 2
+RequiredTechLevel = 2
+BuildTime = 3
+ResourceOutput = Dictionary[int, int]({
+2: 2500
+})
+BuildCost = Dictionary[int, int]({
+0: 3300
+})

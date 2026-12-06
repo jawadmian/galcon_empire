@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+
+[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_ub345"]
+
+[resource]
+script = ExtResource("1_ub345")
+ImprovementName = "Farm II"
+ImprovementDescription = "An upgraded farm with hydroponic bays"
+FamilyId = "farm"
+Tier = 2
+RequiredTechLevel = 2
+BuildTime = 3
+ResourceOutput = Dictionary[int, int]({
+0: 625
+})
+BuildCost = Dictionary[int, int]({
+1: 3300
+})

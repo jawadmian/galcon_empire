@@ -10,11 +10,11 @@ This document maps the core tick loop, galaxy generation, star systems, empire s
 | :--- | :--- | :--- |
 | [TickManager.cs](../../Gameplay/Managers/TickManager.cs) | `TickManager` (Autoload) | Global simulation clock where each tick represents 1 elapsed month (`int tickCount`). Default `TickUpdateInterval` is `1.0s` (`1x`, with `0.25x..16x` multipliers, `MaxTicksPerFrame = 8` accumulator loop, and `IsPaused`). Wraps each tick in `ChronicleManager.BeginBatch()`/`EndBatch()`, calls `StarManager.Instance.UpdateTick()`, and emits `TickUpdateSignal(int tickCount)`. Provides static calendar formatters `GetYear()`, `GetMonth()`, `FormatDate()` (`"Year X, Month Y"`), and `FormatShortDate()` (`"YX MY"`). |
 | [StarManager.cs](../../Gameplay/Managers/StarManager.cs) | `StarManager` | Scene manager in `galaxy_spawner.tscn`. Spawns well-spaced `Star` nodes (`MinStarDistanceSquared = 90000`, `SpawnAreaMin = (-400, -300)`, `SpawnAreaMax = (2800, 1600)`) with random `StarType`, random `SystemSize` (`3..12`), and names from `StarNames.tres`. Provides `GetSpawnedStars()`, `GetUnownedStars()`, `GetNearestUnownedStar()`, and `GetBestUnownedStarToColonize()` (weighted by system size and distance). |
-| [EmpireManager.cs](../../Gameplay/Managers/EmpireManager.cs) | `EmpireManager` | Scene manager in `galaxy_spawner.tscn`. Loads all `ImprovementResource` `.tres` files from `res://Data/Improvements`, spawns `Empire` nodes, assigns each a `HomeStar` (`SystemSize = 10` -> 10 building slots & 200,000 max pop, 5,000 starting pop, 1 random starter improvement), and forwards `TickUpdateSignal` to every empire's `UpdateTick()`. |
+| [EmpireManager.cs](../../Gameplay/Managers/EmpireManager.cs) | `EmpireManager` | Scene manager in `galaxy_spawner.tscn`. Loads all `ImprovementResource` `.tres` files from `res://Data/Improvements`, exposes `GetUpgradePairs()` for sequential `FamilyId` tier transitions, spawns `Empire` nodes, assigns each a `HomeStar` (`SystemSize = 10` -> 10 building slots & 200,000 max pop, 5,000 starting pop, 1 random Tier-1 starter improvement), and forwards `TickUpdateSignal` to every empire's `UpdateTick()`. |
 | [GalaxySpawner.cs](../../Gameplay/GalaxySpawner.cs) | `GalaxySpawner` | Simulation scene (`res://Gameplay/galaxy_spawner.tscn`) hosting `StarManager`, `EmpireManager`, `CameraController`, `space_background.tscn`, and HUD `CanvasLayer`. Reads startup settings from `GameConfig` ([GameConfig.cs](../../Gameplay/GameConfig.cs)) and resets `ChronicleManager` / `TickManager` on new game start. |
-| [Star.cs](../../Gameplay/Star.cs) | `Star` (`Node2D`, `IChronicleEntity`) | Star system entity: `StarType`, `StarColor`, `SystemSize` (`3..12`, set via `SetSystemSize()`), `StarPopulation`, `MaxPopulation` (`SystemSize * 20,000`), `GrowthRate` (`0.01f`), `BaseFoodProduction` (`100`), `MaxImprovements` (`SystemSize`), installed `Improvements`, and `ProductionPerTick`. |
-| [Empire.cs](../../Gameplay/Empire.cs) | `Empire` (`Node`, `IChronicleEntity`) | Empire entity: `HomeStar`, `OwnedStars`, `ResourceStockpiles`, net `ProductionPerTick`, `UpkeepPerTick`, improvement build requests/queue, ship build requests/queue, `OwnedFleets`, `ScrapShip()`/`ScrapImprovement()`, and registered `IAdvisor` list. |
-| [ImprovementResource.cs](../../Data/ImprovementResource.cs) | `ImprovementResource`, `ResourceType`, `ResourceTypeExtensions` | Data-driven building blueprint (`BuildTime`, `ResourceOutput`, `BuildCost`, `UpkeepCost`, `UpkeepRate = 0.02f`, `GetUpkeepCost()`) and resource type definitions. |
+| [Star.cs](../../Gameplay/Star.cs) | `Star` (`Node2D`, `IChronicleEntity`) | Star system entity: `StarType`, `StarColor`, `SystemSize` (`3..12`, set via `SetSystemSize()`), `StarPopulation`, `MaxPopulation` (`SystemSize * 20,000`), `GrowthRate` (`0.01f`), `BaseFoodProduction` (`100`), `MaxImprovements` (`SystemSize`), `TechLevel` (`1..5`), `MaxShipyardTechLevel`, installed `Improvements`, `UpgradeImprovement()`, and `ProductionPerTick`. |
+| [Empire.cs](../../Gameplay/Empire.cs) | `Empire` (`Node`, `IChronicleEntity`) | Empire entity: `HomeStar`, `OwnedStars`, `ResourceStockpiles`, net `ProductionPerTick`, `UpkeepPerTick`, improvement build & upgrade-in-place requests/queue (`QueueImprovement()`, `QueueUpgrade()`), ship build requests/queue, `OwnedFleets`, `ScrapShip()`/`ScrapImprovement()`, and registered `IAdvisor` list. |
+| [ImprovementResource.cs](../../Data/ImprovementResource.cs) | `ImprovementResource`, `ResourceType`, `ResourceTypeExtensions` | Data-driven building blueprint (`FamilyId`, `Tier`, `RequiredTechLevel`, `BuildTime`, `ResourceOutput`, `BuildCost`, `UpkeepCost`, `UpkeepRate = 0.02f`, `GetUpkeepCost()`, `GetUpgradeCost()`, `GetUpgradeBuildTime()`) and resource type definitions. |
 | [StringArrayResource.cs](../../Data/StringArrayResource.cs) | `StringArrayResource` | String list template used by `StarNames.tres` and `EmpireNames.tres`. |
 
 ---
@@ -57,19 +57,22 @@ When `TickManager` advances a tick:
   - `netFood < 0`: shrinks toward `BaseFoodProduction * 100` (never starves below baseline).
 - In `Empire.UpdateTick()`: `ResourceStockpiles[ResourceType.Food]` is clamped at `>= 0`; `ProductionPerTick[ResourceType.Food]` retains the signed net balance so UI and AI can detect deficits.
 
-### Per-Star Building Cap
+### Per-Star Building Cap, Tech Level & Upgrades-in-Place
 - `Star.MaxImprovements` (default `6`) limits total improvements per star.
-- `Empire.HasAvailableBuildingSlot(star)` checks `(star.Improvements.Count + GetPendingImprovementsCount(star)) < star.MaxImprovements`.
-- `Empire.QueueImprovement(improvement, star)` enforces the cap and refuses requests on full stars.
+- `Empire.HasAvailableBuildingSlot(star)` checks `(star.Improvements.Count + GetPendingImprovementsCount(star)) < star.MaxImprovements` (in-place upgrades do not consume an extra slot).
+- `Empire.QueueImprovement(improvement, star)` enforces the slot cap and `star.TechLevel >= improvement.RequiredTechLevel`.
+- `Empire.QueueUpgrade(targetImprovement, star, existingImprovement)` replaces `existingImprovement` in-place once complete, paying only `ImprovementResource.GetUpgradeCost(existing, target)` (`Max(0, Target.BuildCost - Current.BuildCost)`) and taking `Max(1, Target.BuildTime - (Current.BuildTime / 2))` ticks.
+- **Star System Tech Level**: A star starts at `TechLevel = 1`. Having `>= 3` (`Star.BuildingsRequiredForNextTechLevel`) installed facilities of `Tier >= L` unlocks `TechLevel = L + 1` (up to `Star.MaxTechLevel = 5`). `Star.MaxShipyardTechLevel` tracks the highest installed shipyard tier on that star.
 - `Empire.GetStarWithAvailableBuildingSlot()` returns the owned star with the most free slots so expansion worlds are developed automatically.
 
 ### Active Improvement Blueprints (`res://Data/Improvements/`)
-| Asset | BuildTime | BuildCost | ResourceOutput |
-| :--- | :---: | :--- | :--- |
-| `Farm_1.tres` ("Farm") | 2 | 2,000 Ore | +500 Food |
-| `Mine_1.tres` ("Basic Mine") | 3 | 1,000 Money | +2,000 Ore |
-| `Market_1.tres` ("Basic Market") | 2 | 2,000 Food | +2,000 Money |
-| `Shipyard_1.tres` ("Orbital Shipyard") | 3 | 1,000 Ore, 500 Money | +25 ShipyardProduction |
+All 4 families (`farm`, `mine`, `market`, `shipyard`) have **5 tiers** (`*_1.tres` through `*_5.tres`) following *Space Empires V* scaling (`Output(L) = Base * (1 + 0.25 * (L - 1))`, `Cost(L) = round(Base * 1.65^(L - 1))`, `RequiredTechLevel = L`, `BuildTime = BaseTime + (L - 1)`):
+| Family | Tier 1 Base | Tier 5 Max | BuildCost Resource(s) |
+| :--- | :---: | :---: | :--- |
+| `farm` (`Farm_1..5.tres`) | +500 Food, 2 ticks | +1,000 Food, 6 ticks | Ore (`2,000` -> `14,824`) |
+| `mine` (`Mine_1..5.tres`) | +2,000 Ore, 3 ticks | +4,000 Ore, 7 ticks | Money (`1,999` -> `14,817`) |
+| `market` (`Market_1..5.tres`) | +2,000 Money, 2 ticks | +4,000 Money, 6 ticks | Food (`2,000` -> `14,824`) |
+| `shipyard` (`Shipyard_1..5.tres`) | +25 SPP, 3 ticks | +50 SPP, 7 ticks | Ore (`5,000` -> `37,060`) + Money (`2,500` -> `18,530`) |
 
 ---
 

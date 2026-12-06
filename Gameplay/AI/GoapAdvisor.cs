@@ -19,11 +19,16 @@ public class GoapAdvisor : IAdvisor
         _empire = empire;
         
         // Dynamically add BuildImprovementAction for every loaded improvement
+        // and UpgradeImprovementAction for every sequential tier pair
         if (EmpireManager.HasInstance)
         {
             foreach (var improvement in EmpireManager.Instance.AvailableImprovements)
             {
                 AvailableActions.Add(new BuildImprovementAction(improvement));
+            }
+            foreach (var (fromImp, toImp) in EmpireManager.Instance.GetUpgradePairs())
+            {
+                AvailableActions.Add(new UpgradeImprovementAction(fromImp, toImp));
             }
         }
 
@@ -142,8 +147,13 @@ public class GoapAdvisor : IAdvisor
         bool hasShipyard = _empire.HasShipyard();
         int shipyardCapacity = 0;
         int availableBuildingSlots = 0;
+        int maxStarTechLevel = 1;
         foreach (var star in _empire.OwnedStars)
         {
+            if (star.TechLevel > maxStarTechLevel)
+            {
+                maxStarTechLevel = star.TechLevel;
+            }
             if (star.ProductionPerTick.TryGetValue(ResourceType.ShipyardProduction, out int spp))
             {
                 shipyardCapacity += spp;
@@ -157,6 +167,16 @@ public class GoapAdvisor : IAdvisor
         State.SetValue("HasShipyard", hasShipyard);
         State.SetValue("ShipyardProduction", shipyardCapacity);
         State.SetValue("AvailableBuildingSlots", availableBuildingSlots);
+        State.SetValue("MaxStarTechLevel", maxStarTechLevel);
+
+        if (EmpireManager.HasInstance)
+        {
+            foreach (var (fromImp, toImp) in EmpireManager.Instance.GetUpgradePairs())
+            {
+                bool canUpgrade = _empire.GetUpgradeableStar(fromImp, toImp) != null;
+                State.SetValue(UpgradeImprovementAction.GetSensorKey(fromImp), canUpgrade);
+            }
+        }
 
         bool hasColonyShip =
             _empire.HasFleetWithAbility(ShipAbility.Colonize)

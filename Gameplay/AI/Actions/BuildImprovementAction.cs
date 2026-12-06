@@ -14,9 +14,12 @@ public class BuildImprovementAction : GoapAction
 
     public override bool CheckPreconditions(Blackboard state)
     {
-        // 1. Must own at least one star with an available building slot
+        // 1. Must own at least one star with an available building slot and sufficient tech level
         int ownedStars = state.GetValue<int>("OwnedStarsCount", 0);
         if (ownedStars <= 0) return false;
+
+        if (state.GetValue<int>("MaxStarTechLevel", 1) < _improvement.RequiredTechLevel)
+            return false;
 
         int availableSlots = state.GetValue<int>("AvailableBuildingSlots", 1);
         if (availableSlots <= 0) return false;

@@ -35,6 +35,19 @@ public partial class ImprovementResource : Resource
     [Export]
     public string ImprovementDescription { get; set; }
 
+    /// <summary>
+    /// Logical upgrade family identifier (e.g. "farm", "mine", "market", "shipyard").
+    /// Used to match lower tiers to higher-tier upgrade-in-place targets.
+    /// </summary>
+    [Export]
+    public string FamilyId { get; set; } = string.Empty;
+
+    [Export]
+    public int Tier { get; set; } = 1;
+
+    [Export]
+    public int RequiredTechLevel { get; set; } = 1;
+
     [Export]
     public int BuildTime { get; set; }
 
@@ -85,5 +98,55 @@ public partial class ImprovementResource : Resource
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// Returns the effective upgrade family key, falling back to <see cref="ImprovementName"/> if <see cref="FamilyId"/> is empty.
+    /// </summary>
+    public string GetEffectiveFamilyId()
+    {
+        if (!string.IsNullOrEmpty(FamilyId))
+            return FamilyId;
+        return ImprovementName ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Computes the Space Empires-style difference-based retrofit cost to upgrade from
+    /// <paramref name="current"/> to <paramref name="target"/>.
+    /// </summary>
+    public static System.Collections.Generic.Dictionary<ResourceType, int> GetUpgradeCost(
+        ImprovementResource current,
+        ImprovementResource target
+    )
+    {
+        var diff = new System.Collections.Generic.Dictionary<ResourceType, int>();
+        if (target?.BuildCost == null)
+            return diff;
+
+        foreach (var kvp in target.BuildCost)
+        {
+            int oldCost = 0;
+            if (current?.BuildCost != null)
+            {
+                current.BuildCost.TryGetValue(kvp.Key, out oldCost);
+            }
+            int delta = Mathf.Max(0, kvp.Value - oldCost);
+            if (delta > 0)
+            {
+                diff[kvp.Key] = delta;
+            }
+        }
+        return diff;
+    }
+
+    /// <summary>
+    /// Computes the build time for an in-place upgrade from <paramref name="current"/> to <paramref name="target"/>.
+    /// </summary>
+    public static int GetUpgradeBuildTime(ImprovementResource current, ImprovementResource target)
+    {
+        if (target == null)
+            return 1;
+        int curTime = current?.BuildTime ?? 0;
+        return Mathf.Max(1, target.BuildTime - (curTime / 2));
     }
 }

@@ -23,6 +23,7 @@ This document maps ship blueprints, per-star shipyard queues, tick-driven straig
 1. **Queuing**: `empire.QueueShip(ShipDesignResource design, Star star = null)` selects `star` or `empire.GetBestShipyardStar()` (owned star with highest `StarShipyardProduction > 0`) and appends a `ShipBuildRequest`.
 2. **Starting Construction** (in `Empire.UpdateTick()`):
    - Only **1 active ship per star shipyard** at a time (`!IsStarBuildingShip(targetStar)`).
+   - Enforces shipyard tech gating: `request.TargetStar.MaxShipyardTechLevel >= (request.Design?.RequiredTechLevel ?? 1)` (a Tier-N shipyard can build ships up to `RequiredTechLevel <= N`).
    - Validates `CanAffordShip(design)` against `ResourceStockpiles` and deducts `design.ResourceCosts` upfront.
    - Moves item to `_shipBuildQueue` with `AccumulatedProduction = 0`, `TotalProductionCost = Max(1, design.ProductionCost)`.
 3. **Advancing Per Tick**:

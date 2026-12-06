@@ -193,4 +193,49 @@ public partial class GoapPlannerTests
         var oreGoal = new GrowResourceGoal(ResourceType.Ore, 500);
         AssertThat(oreGoal.IsValid(fullSlotsState)).IsFalse();
     }
+
+    [TestCase]
+    public void TestBuildImprovementRespectsTechLevelAndUpgradeActionPlansUpgrade()
+    {
+        var mine1 = new ImprovementResource { ImprovementName = "Mine I", FamilyId = "mine", Tier = 1, RequiredTechLevel = 1, BuildTime = 2 };
+        mine1.BuildCost[ResourceType.Money] = 1999;
+        mine1.ResourceOutput[ResourceType.Ore] = 2000;
+
+        var mine2 = new ImprovementResource { ImprovementName = "Mine II", FamilyId = "mine", Tier = 2, RequiredTechLevel = 2, BuildTime = 4 };
+        mine2.BuildCost[ResourceType.Money] = 3298;
+        mine2.ResourceOutput[ResourceType.Ore] = 2500;
+
+        var buildMine2 = new BuildImprovementAction(mine2);
+        var upgradeMine = new UpgradeImprovementAction(mine1, mine2);
+
+        // At MaxStarTechLevel 1, neither Tier 2 build nor Tier 1->2 upgrade is usable
+        var tech1State = new Blackboard();
+        tech1State.SetValue("OwnedStarsCount", 1);
+        tech1State.SetValue("AvailableBuildingSlots", 1);
+        tech1State.SetValue("MaxStarTechLevel", 1);
+        tech1State.SetValue("HasUpgradeable_mine_T1", true);
+        tech1State.SetValue("Stockpile_Money", 5000L);
+        tech1State.SetValue("Production_Money", 100L);
+
+        AssertThat(buildMine2.CheckPreconditions(tech1State)).IsFalse();
+        AssertThat(upgradeMine.CheckPreconditions(tech1State)).IsFalse();
+
+        // At MaxStarTechLevel 2 with 0 free slots and only diff cost (1299), planner chooses UpgradeImprovementAction
+        var upgradeState = new Blackboard();
+        upgradeState.SetValue("OwnedStarsCount", 1);
+        upgradeState.SetValue("AvailableBuildingSlots", 0);
+        upgradeState.SetValue("MaxStarTechLevel", 2);
+        upgradeState.SetValue("HasUpgradeable_mine_T1", true);
+        upgradeState.SetValue("Stockpile_Money", 1500L);
+        upgradeState.SetValue("Production_Money", 100L);
+        upgradeState.SetValue("Production_Ore", 6000L);
+
+        var oreGoal = new GrowResourceGoal(ResourceType.Ore, 6500);
+        var planner = new GoapPlanner();
+        var plan = planner.Plan(upgradeState, oreGoal, new List<GoapAction> { buildMine2, upgradeMine });
+
+        AssertThat(plan).IsNotNull();
+        AssertThat(plan.Count).IsEqual(1);
+        AssertThat(plan.Peek() is UpgradeImprovementAction).IsTrue();
+    }
 }

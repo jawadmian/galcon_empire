@@ -311,7 +311,7 @@ public partial class StarInfoBoxTest
         _infoBox.DisplayStar(starInstance);
         var typeLabel = _infoBox.GetNodeOrNull<Label>("%TypeLabel");
         AssertThat(typeLabel).IsNotNull();
-        AssertThat(typeLabel.Text).IsEqual(Star.GetTypeName(StarType.BlueGiant).ToUpperInvariant());
+        AssertThat(typeLabel.Text).IsEqual($"{Star.GetTypeName(StarType.BlueGiant).ToUpperInvariant()} | TECH LVL {starInstance.TechLevel}");
         AssertThat(typeLabel.SelfModulate).IsEqual(customRed);
 
         starInstance.QueueFree();

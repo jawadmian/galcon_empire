@@ -42,6 +42,32 @@ public partial class EmpireManager : Node
     private RandomNumberGenerator _rng = new RandomNumberGenerator();
     private List<ImprovementResource> _loadedImprovements = new List<ImprovementResource>();
     public IReadOnlyList<ImprovementResource> AvailableImprovements => _loadedImprovements.AsReadOnly();
+
+    /// <summary>
+    /// Returns all sequential (fromTier, toTier) upgrade pairs across loaded improvements
+    /// sharing the same <see cref="ImprovementResource.FamilyId"/>.
+    /// </summary>
+    public List<(ImprovementResource from, ImprovementResource to)> GetUpgradePairs()
+    {
+        var pairs = new List<(ImprovementResource, ImprovementResource)>();
+        foreach (var candidate in _loadedImprovements)
+        {
+            if (candidate == null || candidate.Tier <= 1 || string.IsNullOrEmpty(candidate.FamilyId))
+                continue;
+
+            foreach (var prev in _loadedImprovements)
+            {
+                if (prev != null
+                    && string.Equals(prev.FamilyId, candidate.FamilyId, StringComparison.OrdinalIgnoreCase)
+                    && prev.Tier == candidate.Tier - 1)
+                {
+                    pairs.Add((prev, candidate));
+                    break;
+                }
+            }
+        }
+        return pairs;
+    }
     private readonly List<Empire> _spawnedEmpires = new List<Empire>();
     public IReadOnlyList<Empire> SpawnedEmpires => _spawnedEmpires.AsReadOnly();
 
@@ -283,11 +309,19 @@ public partial class EmpireManager : Node
                     );
                 }
 
-                // Add a random improvement to the home star
-                if (_loadedImprovements.Count > 0)
+                // Add a random Tier 1 improvement to the home star
+                var starterCandidates = new List<ImprovementResource>();
+                foreach (var imp in _loadedImprovements)
                 {
-                    int randomIndex = (int)_rng.RandiRange(0, _loadedImprovements.Count - 1);
-                    ImprovementResource randomImprovement = _loadedImprovements[randomIndex];
+                    if (imp != null && imp.Tier <= 1 && imp.RequiredTechLevel <= 1)
+                    {
+                        starterCandidates.Add(imp);
+                    }
+                }
+                if (starterCandidates.Count > 0)
+                {
+                    int randomIndex = (int)_rng.RandiRange(0, starterCandidates.Count - 1);
+                    ImprovementResource randomImprovement = starterCandidates[randomIndex];
                     homeStar.AddImprovement(randomImprovement);
                     GD.Print(
                         $"EmpireManager: Added improvement '{randomImprovement.ImprovementName ?? "Unnamed Improvement"}' to {homeStar.StarName} for {empireInstance.EmpireName}."
