@@ -27,8 +27,7 @@ public partial class TombstoneInfoBox : Control
     private int _lastChronicleCount = -1;
     private long _lastChronicleLatestId = -1;
 
-    private bool _isDraggingWindow = false;
-    private Vector2 _dragOffset = Vector2.Zero;
+    private readonly PanelWindowHelper _windowHelper = new PanelWindowHelper();
 
     public ChronicleTombstone CurrentTombstone => _currentTombstone;
 
@@ -54,6 +53,10 @@ public partial class TombstoneInfoBox : Control
             _chronicleViewMode,
             OnChronicleFilterPressed
         );
+        ChroniclePanelHelper.ConfigureExpandButton(
+            GetNodeOrNull<Button>("%ChronicleExpandButton"),
+            () => ChronicleModal.OpenForTombstone(_currentTombstone, this)
+        );
 
         if (_closeButton != null)
         {
@@ -64,6 +67,8 @@ public partial class TombstoneInfoBox : Control
         {
             RefreshDisplay();
         }
+
+        _windowHelper.Configure(this);
     }
 
     private void EnsureNodesCached()
@@ -83,32 +88,12 @@ public partial class TombstoneInfoBox : Control
 
     public override void _Input(InputEvent @event)
     {
-        if (_isDraggingWindow && @event is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left && !mb.Pressed)
-        {
-            _isDraggingWindow = false;
-        }
+        _windowHelper.HandleInput(@event);
     }
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left)
-        {
-            if (mb.Pressed)
-            {
-                if (ChroniclePanelHelper.IsPointerOverChronicle(_chronicleList))
-                    return;
-                _isDraggingWindow = true;
-                _dragOffset = GetGlobalMousePosition() - GlobalPosition;
-            }
-            else
-            {
-                _isDraggingWindow = false;
-            }
-        }
-        else if (@event is InputEventMouseMotion && _isDraggingWindow)
-        {
-            GlobalPosition = GetGlobalMousePosition() - _dragOffset;
-        }
+        _windowHelper.HandleGuiInput(this, @event, _chronicleList);
     }
 
     public static TombstoneInfoBox OpenForTombstone(ChronicleTombstone tombstone, Node contextNode)

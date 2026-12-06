@@ -230,7 +230,7 @@ public partial class FleetAndShipInfoBoxTest
 
         var mainVBox = box.GetNodeOrNull<VBoxContainer>("Background/ContentMargin/MainVBox");
         AssertThat(mainVBox).IsNotNull();
-        AssertThat(mainVBox.GetCombinedMinimumSize().X).IsLessEqual(324.0f);
+        AssertThat(mainVBox.GetCombinedMinimumSize().X).IsLessEqual(424.0f);
     }
 
     [TestCase]

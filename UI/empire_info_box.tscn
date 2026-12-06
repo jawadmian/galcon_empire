@@ -14,9 +14,11 @@
 [ext_resource type="StyleBox" uid="uid://d01jxn6obyo13" path="res://UI/Styles/scifi_close_hover.tres" id="12_bg4f3"]
 
 [node name="EmpireInfoBox" type="Control" unique_id=852999418]
-custom_minimum_size = Vector2(380, 540)
+custom_minimum_size = Vector2(360, 420)
 layout_mode = 3
 anchors_preset = 0
+offset_right = 480.0
+offset_bottom = 600.0
 script = ExtResource("1_scgv5")
 
 [node name="Background" type="NinePatchRect" parent="." unique_id=1572416658]
@@ -268,6 +270,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84313726, 0, 1)
 theme_override_font_sizes/font_size = 10
 text = "VIEW: HIGH"
+
+[node name="ChronicleExpandButton" type="Button" parent="Background/ContentMargin/MainVBox/ChronicleHeaderHBox" unique_id=130237147]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 22)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.8980392, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "EXPAND"
 
 [node name="ChronicleScroll" type="ScrollContainer" parent="Background/ContentMargin/MainVBox" unique_id=1689852879]
 custom_minimum_size = Vector2(0, 90)

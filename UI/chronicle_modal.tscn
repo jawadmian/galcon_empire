@@ -1,0 +1,181 @@
+[gd_scene format=3 uid="uid://bidbovwqoopa0"]
+
+[ext_resource type="Script" uid="uid://chs60ic4k2ca1" path="res://UI/ChronicleModal.cs" id="1_nqro2"]
+[ext_resource type="Texture2D" uid="uid://c8a5jdadnoh02" path="res://Images/UI/scifi_panel_bg.png" id="2_p05d5"]
+
+[node name="ChronicleModal" type="Control" unique_id=861038198]
+z_index = 100
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_nqro2")
+
+[node name="ModalBackdrop" type="ColorRect" parent="." unique_id=1779125335]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.011764706, 0.023529412, 0.050980393, 0.8)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=510526421]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ModalPanel" type="Control" parent="CenterContainer" unique_id=1885685433]
+custom_minimum_size = Vector2(1120, 760)
+layout_mode = 2
+
+[node name="Background" type="NinePatchRect" parent="CenterContainer/ModalPanel" unique_id=1340536501]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_p05d5")
+patch_margin_left = 24
+patch_margin_top = 24
+patch_margin_right = 24
+patch_margin_bottom = 24
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+
+[node name="ContentMargin" type="MarginContainer" parent="CenterContainer/ModalPanel/Background" unique_id=1537952891]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 44
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="MainVBox" type="VBoxContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin" unique_id=385907639]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopBarHBox" type="HBoxContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox" unique_id=1050245456]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox" unique_id=1690889029]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 2
+text = "<"
+
+[node name="ForwardButton" type="Button" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox" unique_id=608525796]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 2
+text = ">"
+
+[node name="EntityHeaderVBox" type="VBoxContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox" unique_id=1504609084]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EntityTitleLabel" type="Label" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox/EntityHeaderVBox" unique_id=1853289885]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="EntitySubtitleLabel" type="Label" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox/EntityHeaderVBox" unique_id=1313882548]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56078434, 0.6392157, 0.7490196, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="CategoryFilterButton" type="OptionButton" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox" unique_id=1863930979]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+
+[node name="PriorityFilterButton" type="Button" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/TopBarHBox" unique_id=1643586592]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 28)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84313726, 0, 1)
+theme_override_font_sizes/font_size = 10
+
+[node name="TopSep" type="HSeparator" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox" unique_id=1187685843]
+layout_mode = 2
+
+[node name="BodySplit" type="HSplitContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox" unique_id=671157714]
+layout_mode = 2
+size_flags_vertical = 3
+split_offsets = PackedInt32Array(260)
+split_offset = 260
+
+[node name="TreePanelVBox" type="VBoxContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit" unique_id=582348408]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="TreeHeaderLabel" type="Label" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit/TreePanelVBox" unique_id=607128562]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56078434, 0.6392157, 0.7490196, 1)
+theme_override_font_sizes/font_size = 11
+text = "GALACTIC ENTITIES"
+
+[node name="EntityTree" type="Tree" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit/TreePanelVBox" unique_id=1093210516]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+hide_root = true
+
+[node name="FeedPanelVBox" type="VBoxContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit" unique_id=1829321270]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="FeedHeaderLabel" type="Label" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit/FeedPanelVBox" unique_id=1945765137]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56078434, 0.6392157, 0.7490196, 1)
+theme_override_font_sizes/font_size = 11
+text = "HISTORICAL CHRONICLE"
+
+[node name="ChronicleScroll" type="ScrollContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit/FeedPanelVBox" unique_id=1106200281]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ChronicleList" type="VBoxContainer" parent="CenterContainer/ModalPanel/Background/ContentMargin/MainVBox/BodySplit/FeedPanelVBox/ChronicleScroll" unique_id=834277556]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BadgeLabel" type="Label" parent="CenterContainer/ModalPanel" unique_id=1151030219]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 12.0
+offset_right = 190.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(0, 0.8980392, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "CHRONICLE ARCHIVE"
+
+[node name="CloseButton" type="Button" parent="CenterContainer/ModalPanel" unique_id=1628032505]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -36.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = 34.0
+grow_horizontal = 0
+text = "✕"

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="ImprovementResource" format=3]
+[gd_resource type="Resource" script_class="ImprovementResource" format=3 uid="uid://b5bth4bsc8tev"]
 
-[ext_resource type="Script" path="res://Data/ImprovementResource.cs" id="1_ub316"]
+[ext_resource type="Script" uid="uid://dlw4b8trmmkgu" path="res://Data/ImprovementResource.cs" id="1_ub316"]
 
 [resource]
 script = ExtResource("1_ub316")

@@ -4,11 +4,11 @@
 [ext_resource type="Texture2D" uid="uid://c8a5jdadnoh02" path="res://Images/UI/scifi_panel_bg.png" id="2_up2pn"]
 
 [node name="TombstoneInfoBox" type="Control" unique_id=1517023713]
-custom_minimum_size = Vector2(380, 420)
+custom_minimum_size = Vector2(360, 420)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 380.0
-offset_bottom = 420.0
+offset_right = 480.0
+offset_bottom = 600.0
 script = ExtResource("1_evv3g")
 
 [node name="Background" type="NinePatchRect" parent="." unique_id=2101346719]
@@ -89,6 +89,14 @@ theme_override_colors/font_color = Color(1, 0.84313726, 0, 1)
 theme_override_font_sizes/font_size = 10
 text = "DETAILED: ALL"
 
+[node name="ChronicleExpandButton" type="Button" parent="Background/ContentMargin/MainVBox/ChronicleHeaderHBox" unique_id=390748571]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 22)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.8980392, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "EXPAND"
+
 [node name="ChronicleScroll" type="ScrollContainer" parent="Background/ContentMargin/MainVBox" unique_id=2090615118]
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
@@ -109,7 +117,7 @@ anchor_right = 1.0
 offset_left = -36.0
 offset_top = 10.0
 offset_right = -12.0
-offset_bottom = 34.0
+offset_bottom = 41.0
 text = "✕"
 
 [node name="EntityTypeLabel" type="Label" parent="." unique_id=1606682674]

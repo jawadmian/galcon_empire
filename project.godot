@@ -27,6 +27,13 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 FleetManager="*res://Gameplay/Managers/FleetManager.cs"
 ChronicleManager="*res://Modules/Chronicle/ChronicleManager.cs"
 
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1200
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
 [dotnet]
 
 project/assembly_name="New Game Project"

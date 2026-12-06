@@ -76,8 +76,10 @@ public partial class EmpireInfoBoxTest
     {
         AssertThat(_scene).IsNotNull();
         AssertThat(_infoBox).IsNotNull();
-        AssertThat(_infoBox.CustomMinimumSize.X).IsEqual(380.0f);
-        AssertThat(_infoBox.CustomMinimumSize.Y).IsEqual(540.0f);
+        AssertThat(_infoBox.Size.X).IsEqual(480.0f);
+        AssertThat(_infoBox.Size.Y).IsEqual(600.0f);
+        AssertThat(_infoBox.CustomMinimumSize.X).IsEqual(360.0f);
+        AssertThat(_infoBox.CustomMinimumSize.Y).IsEqual(420.0f);
     }
 
     [TestCase]

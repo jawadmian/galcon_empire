@@ -158,6 +158,26 @@ public static class ChroniclePanelHelper
         filterButton.Pressed += onPressed;
     }
 
+    public static void ConfigureExpandButton(Button expandButton, Action onPressed)
+    {
+        if (expandButton == null)
+            return;
+
+        var normalStyle = GD.Load<StyleBox>("res://UI/Styles/scifi_button_normal.tres");
+        var hoverStyle = GD.Load<StyleBox>("res://UI/Styles/scifi_button_hover.tres");
+        if (normalStyle != null)
+        {
+            expandButton.AddThemeStyleboxOverride("normal", normalStyle);
+            expandButton.AddThemeStyleboxOverride("focus", normalStyle);
+        }
+        if (hoverStyle != null)
+            expandButton.AddThemeStyleboxOverride("hover", hoverStyle);
+
+        expandButton.Text = "EXPAND";
+        expandButton.TooltipText = "Open expanded Chronicle viewer";
+        expandButton.Pressed += onPressed;
+    }
+
     public static void PopulateChronicle(
         VBoxContainer chronicleList,
         IChronicleEntity entity,
@@ -165,15 +185,53 @@ public static class ChroniclePanelHelper
         string emptyMessage,
         Node contextNode,
         ref int lastCount,
-        ref long lastLatestId
+        ref long lastLatestId,
+        int limit = 25,
+        EventCategory? categoryFilter = null,
+        Action<string> onLinkClicked = null
     )
     {
-        if (chronicleList == null || entity == null)
+        if (entity == null)
+            return;
+
+        PopulateChronicleByEntityId(
+            chronicleList,
+            entity.ChronicleId,
+            viewMode,
+            emptyMessage,
+            contextNode,
+            ref lastCount,
+            ref lastLatestId,
+            limit,
+            categoryFilter,
+            onLinkClicked
+        );
+    }
+
+    public static void PopulateChronicleByEntityId(
+        VBoxContainer chronicleList,
+        string entityId,
+        ChronicleViewMode viewMode,
+        string emptyMessage,
+        Node contextNode,
+        ref int lastCount,
+        ref long lastLatestId,
+        int limit = 25,
+        EventCategory? categoryFilter = null,
+        Action<string> onLinkClicked = null
+    )
+    {
+        if (chronicleList == null || string.IsNullOrEmpty(entityId))
             return;
 
         EnsureDefaultBindings();
 
-        var filter = new ChronicleFilter { EntityId = entity.ChronicleId, Limit = 25 };
+        var filter = new ChronicleFilter
+        {
+            EntityId = entityId,
+            Category = categoryFilter,
+            Limit = limit,
+        };
         filter.ApplyViewMode(viewMode);
 
         List<ChronicleRecord> events = ChronicleManager.Instance != null
@@ -227,7 +285,15 @@ public static class ChroniclePanelHelper
             richLabel.MetaClicked += meta =>
             {
                 EnsureDefaultBindings();
-                ChronicleManager.Instance?.TryHandleLinkClick(meta.AsString(), contextNode);
+                string linkTarget = meta.AsString();
+                if (onLinkClicked != null)
+                {
+                    onLinkClicked(linkTarget);
+                }
+                else
+                {
+                    ChronicleManager.Instance?.TryHandleLinkClick(linkTarget, contextNode);
+                }
             };
 
             chronicleList.AddChild(richLabel);

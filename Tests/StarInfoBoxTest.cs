@@ -45,8 +45,10 @@ public partial class StarInfoBoxTest
     {
         AssertThat(_scene).IsNotNull();
         AssertThat(_infoBox).IsNotNull();
-        AssertThat(_infoBox.CustomMinimumSize.X).IsEqual(380.0f);
-        AssertThat(_infoBox.CustomMinimumSize.Y).IsEqual(520.0f);
+        AssertThat(_infoBox.Size.X).IsEqual(480.0f);
+        AssertThat(_infoBox.Size.Y).IsEqual(600.0f);
+        AssertThat(_infoBox.CustomMinimumSize.X).IsEqual(360.0f);
+        AssertThat(_infoBox.CustomMinimumSize.Y).IsEqual(420.0f);
     }
 
     [TestCase]
@@ -192,7 +194,7 @@ public partial class StarInfoBoxTest
     {
         var viewport = new SubViewport
         {
-            Size = new Vector2I(400, 600)
+            Size = new Vector2I(1000, 900)
         };
 
         viewport.AddChild(_infoBox);
@@ -204,14 +206,14 @@ public partial class StarInfoBoxTest
         var bg = _infoBox.GetNodeOrNull<NinePatchRect>("Background");
         AssertThat(bg).IsNotNull();
         AssertThat(bg.Visible).IsTrue();
-        AssertThat(bg.Size.X).IsEqual(380.0f);
-        AssertThat(bg.Size.Y).IsEqual(520.0f);
+        AssertThat(bg.Size.X).IsEqual(480.0f);
+        AssertThat(bg.Size.Y).IsEqual(600.0f);
 
         var contentMargin = _infoBox.GetNodeOrNull<MarginContainer>("Background/ContentMargin");
         AssertThat(contentMargin).IsNotNull();
         AssertThat(contentMargin.Visible).IsTrue();
-        AssertThat(contentMargin.Size.X).IsEqual(380.0f);
-        AssertThat(contentMargin.Size.Y).IsEqual(520.0f);
+        AssertThat(contentMargin.Size.X).IsEqual(480.0f);
+        AssertThat(contentMargin.Size.Y).IsEqual(600.0f);
 
         viewport.RemoveChild(_infoBox);
         viewport.Free();
@@ -222,7 +224,7 @@ public partial class StarInfoBoxTest
     {
         var viewport = new SubViewport
         {
-            Size = new Vector2I(400, 600)
+            Size = new Vector2I(600, 700)
         };
 
         viewport.AddChild(_infoBox);
@@ -410,5 +412,64 @@ public partial class StarInfoBoxTest
             testManager.Free();
             ChronicleManager.SetInstanceForTesting(previousManager);
         }
+    }
+
+    [TestCase]
+    public void TestCornerDragResizesPanelAndRescalesChildren()
+    {
+        var viewport = new SubViewport { Size = new Vector2I(1200, 1000) };
+        viewport.AddChild(_infoBox);
+        _infoBox._Ready();
+        _infoBox.DisplayStar(_star);
+
+        var bg = _infoBox.GetNodeOrNull<NinePatchRect>("Background");
+        var contentMargin = _infoBox.GetNodeOrNull<MarginContainer>("Background/ContentMargin");
+        var closeBtn = _infoBox.GetNodeOrNull<Button>("%CloseButton");
+        AssertThat(_infoBox.GetNodeOrNull<Label>("ResizeGrip")).IsNotNull();
+
+        // Press bottom-right resize corner and drag outward by (+140, +100)
+        var press = new InputEventMouseButton
+        {
+            ButtonIndex = MouseButton.Left,
+            Pressed = true,
+            Position = new Vector2(475f, 595f),
+            GlobalPosition = new Vector2(475f, 595f),
+        };
+        _infoBox._GuiInput(press);
+
+        var dragGrow = new InputEventMouseMotion
+        {
+            Position = new Vector2(615f, 695f),
+            GlobalPosition = new Vector2(615f, 695f),
+        };
+        _infoBox._GuiInput(dragGrow);
+
+        AssertThat(_infoBox.Size).IsEqual(new Vector2(620f, 700f));
+        AssertThat(bg.Size).IsEqual(new Vector2(620f, 700f));
+        AssertThat(contentMargin.Size).IsEqual(new Vector2(620f, 700f));
+        AssertThat(closeBtn.AnchorLeft).IsEqual(1.0f);
+        AssertThat(closeBtn.AnchorRight).IsEqual(1.0f);
+        AssertThat(closeBtn.OffsetRight).IsEqual(-12.0f);
+
+        // Drag smaller past minimum clamps at MinPanelSize (360x420)
+        var dragShrink = new InputEventMouseMotion
+        {
+            Position = new Vector2(100f, 100f),
+            GlobalPosition = new Vector2(100f, 100f),
+        };
+        _infoBox._GuiInput(dragShrink);
+
+        AssertThat(_infoBox.Size).IsEqual(PanelWindowHelper.MinPanelSize);
+
+        var release = new InputEventMouseButton
+        {
+            ButtonIndex = MouseButton.Left,
+            Pressed = false,
+            Position = new Vector2(100f, 100f),
+        };
+        _infoBox._Input(release);
+
+        viewport.RemoveChild(_infoBox);
+        viewport.Free();
     }
 }

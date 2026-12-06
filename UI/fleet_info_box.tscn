@@ -9,11 +9,11 @@
 [ext_resource type="StyleBox" uid="uid://d01jxn6obyo13" path="res://UI/Styles/scifi_close_hover.tres" id="7_8b4x5"]
 
 [node name="FleetInfoBox" type="Control" unique_id=1049880742]
-custom_minimum_size = Vector2(380, 500)
+custom_minimum_size = Vector2(360, 420)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 380.0
-offset_bottom = 500.0
+offset_right = 480.0
+offset_bottom = 600.0
 script = ExtResource("1_m5s01")
 
 [node name="Background" type="NinePatchRect" parent="." unique_id=180363884]
@@ -137,6 +137,14 @@ tooltip_text = "Cycle condensed / detailed Chronicle priority filter"
 theme_override_colors/font_color = Color(1, 0.84313726, 0, 1)
 theme_override_font_sizes/font_size = 10
 text = "VIEW: HIGH"
+
+[node name="ChronicleExpandButton" type="Button" parent="Background/ContentMargin/MainVBox/ChronicleHeaderHBox" unique_id=876884997]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 22)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.8980392, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "EXPAND"
 
 [node name="ChronicleScroll" type="ScrollContainer" parent="Background/ContentMargin/MainVBox" unique_id=2074975506]
 custom_minimum_size = Vector2(0, 140)

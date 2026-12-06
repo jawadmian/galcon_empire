@@ -14,22 +14,20 @@
 [ext_resource type="StyleBox" uid="uid://d01jxn6obyo13" path="res://UI/Styles/scifi_close_hover.tres" id="12_v6b37"]
 
 [node name="StarInfoBox" type="Control" unique_id=832931881]
-custom_minimum_size = Vector2(380, 520)
+custom_minimum_size = Vector2(360, 420)
 layout_mode = 3
-anchor_right = 0.306
-anchor_bottom = 0.768
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 47.488007
-offset_bottom = 42.336
-grow_horizontal = 2
-grow_vertical = 2
+anchors_preset = 0
+offset_right = 480.0
+offset_bottom = 600.0
 script = ExtResource("1_wxefy")
 
 [node name="Background" type="NinePatchRect" parent="." unique_id=1330746329]
-layout_mode = 0
-offset_right = 380.0
-offset_bottom = 520.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 1
 texture = ExtResource("2_4j8vd")
 patch_margin_left = 24
@@ -300,6 +298,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84313726, 0, 1)
 theme_override_font_sizes/font_size = 10
 text = "VIEW: HIGH"
+
+[node name="ChronicleExpandButton" type="Button" parent="Background/ContentMargin/MainVBox/ChronicleHeaderHBox" unique_id=589119294]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 22)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.8980392, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "EXPAND"
 
 [node name="ChronicleScroll" type="ScrollContainer" parent="Background/ContentMargin/MainVBox" unique_id=1933294303]
 custom_minimum_size = Vector2(0, 80)
