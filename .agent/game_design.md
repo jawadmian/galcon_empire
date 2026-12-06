@@ -41,11 +41,18 @@ All civilizational development hinges on three fundamental resources:
 | **Money** | Currency lubricating commerce, wages, and statecraft | Upkeep for facilities, diplomatic actions, and trade |
 
 ### Planetary Improvements
-Planetary infrastructure installed on stars to specialize worlds:
-- **Farm / Agricultural Biosphere**: Generates high food output.
-- **Mine / Asteroid Refinery**: Extracts raw ore.
-- **Factory / Industrial Complex**: Converts raw materials into advanced goods and money.
-- **Research Station / Laboratory** *(Planned)*: Generates scientific breakthroughs.
+Planetary infrastructure installed on stars to specialize worlds across **5 progressive tiers** (`Tier 1`–`5`):
+- **Farm / Agricultural Biosphere** (`farm`): Generates food output.
+- **Mine / Asteroid Refinery** (`mine`): Extracts raw ore.
+- **Market / Galactic Exchange** (`market`): Generates commerce and money.
+- **Orbital Shipyard** (`shipyard`): Supplies local Shipyard Production Points (`SPP`) and determines the maximum hull tier constructible at that star.
+
+### Technological Progression Methodology
+Rather than a global abstract research tree, **Galcon Empire** uses a **localized, infrastructure-driven tech progression** model inspired by *Space Empires V*:
+- **Local Star System Tech Levels (`1..5`)**: Every star begins at `TechLevel = 1`. Installing and maintaining `>= 3` facilities of `Tier >= L` at a star organically unlocks `TechLevel = L + 1` on that system (up to `MaxTechLevel = 5`), representing accumulated industrial and engineering expertise.
+- **Tiered Scaling**: Across Tiers `1..5`, facility output scales linearly (`+25%` of Tier-1 base per tier, reaching `2.0x` at Tier 5) while build costs scale exponentially (`1.65^(Tier - 1)`).
+- **Upgrade-in-Place Retrofits**: Existing facilities can be upgraded in-place to the next tier within their `FamilyId` without consuming an additional building slot, paying only the difference in build costs (`Target.BuildCost - Current.BuildCost`).
+- **Shipyard Hull Gating**: Ship blueprints specify a `RequiredTechLevel`; a star can only construct ships up to its highest installed shipyard tier (`MaxShipyardTechLevel`).
 
 ### Population & Demographics ("Pops")
 - Stars support populations measured in discrete "Pops".

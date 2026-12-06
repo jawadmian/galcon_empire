@@ -57,13 +57,34 @@ When `TickManager` advances a tick:
   - `netFood < 0`: shrinks toward `BaseFoodProduction * 100` (never starves below baseline).
 - In `Empire.UpdateTick()`: `ResourceStockpiles[ResourceType.Food]` is clamped at `>= 0`; `ProductionPerTick[ResourceType.Food]` retains the signed net balance so UI and AI can detect deficits.
 
-### Per-Star Building Cap, Tech Level & Upgrades-in-Place
-- `Star.MaxImprovements` (default `6`) limits total improvements per star.
-- `Empire.HasAvailableBuildingSlot(star)` checks `(star.Improvements.Count + GetPendingImprovementsCount(star)) < star.MaxImprovements` (in-place upgrades do not consume an extra slot).
-- `Empire.QueueImprovement(improvement, star)` enforces the slot cap and `star.TechLevel >= improvement.RequiredTechLevel`.
-- `Empire.QueueUpgrade(targetImprovement, star, existingImprovement)` replaces `existingImprovement` in-place once complete, paying only `ImprovementResource.GetUpgradeCost(existing, target)` (`Max(0, Target.BuildCost - Current.BuildCost)`) and taking `Max(1, Target.BuildTime - (Current.BuildTime / 2))` ticks.
-- **Star System Tech Level**: A star starts at `TechLevel = 1`. Having `>= 3` (`Star.BuildingsRequiredForNextTechLevel`) installed facilities of `Tier >= L` unlocks `TechLevel = L + 1` (up to `Star.MaxTechLevel = 5`). `Star.MaxShipyardTechLevel` tracks the highest installed shipyard tier on that star.
+### Technological Progression, Building Caps & Upgrades-in-Place
+
+#### 1. Per-Star Building Cap
+- `Star.MaxImprovements` (default `6`, set to `SystemSize` `3..12` on spawned stars) limits total installed + pending new improvements per star.
+- `Empire.HasAvailableBuildingSlot(star)` checks `(star.Improvements.Count + GetPendingImprovementsCount(star)) < star.MaxImprovements` (`GetPendingImprovementsCount()` excludes in-place upgrades because they reuse an existing slot).
 - `Empire.GetStarWithAvailableBuildingSlot()` returns the owned star with the most free slots so expansion worlds are developed automatically.
+
+#### 2. Star System Tech Level Progression (`Star.RecalculateTechLevel()`)
+Galcon Empire models technology **per star system** rather than via a global research tree:
+- Every star starts at `TechLevel = 1` (capped at `Star.MaxTechLevel = 5`).
+- Whenever improvements are added, upgraded, or scrapped, `Star.RecalculateTechLevel()` evaluates tiers sequentially from `level = 1` upward: if the star has `>= 3` (`Star.BuildingsRequiredForNextTechLevel`) installed facilities with `Tier >= level`, `TechLevel` advances to `level + 1`.
+- Because `TechLevel` is derived from active infrastructure, scrapping or losing facilities can lower a star's `TechLevel` if the count falls below `3`.
+- **Construction Gating**:
+  - `Empire.QueueImprovement(improvement, star)` enforces both the slot cap and `star.TechLevel >= improvement.RequiredTechLevel`.
+  - `Star.MaxShipyardTechLevel` tracks the highest `Tier` among installed shipyards (`ShipyardProduction > 0`) on that star; `Empire.UpdateTick()` only starts ship construction when `request.TargetStar.MaxShipyardTechLevel >= (request.Design?.RequiredTechLevel ?? 1)`.
+- **UI & AI Visibility**: `StarInfoBox` displays `TECH LVL <TechLevel>`, while `GoapAdvisor` publishes `MaxStarTechLevel` and `HasUpgradeable_<FamilyId>_T<Tier>` sensors to gate `BuildImprovementAction` and plan `UpgradeImprovementAction`.
+
+#### 3. Upgrade-in-Place & Cost/Time Formulas (`ImprovementResource`, `Empire.QueueUpgrade()`)
+- **Family Matching**: Improvements share a `FamilyId` (`"farm"`, `"mine"`, `"market"`, `"shipyard"`). `EmpireManager.GetUpgradePairs()` exposes sequential `(from, to)` tier transitions per family.
+- **Slot Preservation**: `Empire.QueueUpgrade(targetImprovement, star, existingImprovement)` replaces `existingImprovement` in the same slot via `star.UpgradeImprovement(existing, target)` upon completion.
+- **Difference-Based Retrofit Cost**: `ImprovementResource.GetUpgradeCost(current, target)` computes `Max(0, Target.BuildCost - Current.BuildCost)` per resource type, deducted when construction starts.
+- **Upgrade Build Time**: `ImprovementResource.GetUpgradeBuildTime(current, target)` computes `Max(1, Target.BuildTime - (Current.BuildTime / 2))` ticks.
+
+#### 4. Tier Scaling Curves (*Space Empires V* Baseline)
+All 4 families (`farm`, `mine`, `market`, `shipyard`) define **5 tiers** (`*_1.tres` through `*_5.tres`):
+- **Output**: `Output(L) = Base * (1 + 0.25 * (L - 1))` (`1.00x`, `1.25x`, `1.50x`, `1.75x`, `2.00x`)
+- **Build Cost**: `Cost(L) = round(BaseCost * 1.65^(L - 1))` (`1.00x`, `1.65x`, `2.72x`, `4.49x`, `7.41x`)
+- **Build Time**: `BaseTime + (L - 1)` ticks; **Required Tech Level**: `L`
 
 ### Active Improvement Blueprints (`res://Data/Improvements/`)
 All 4 families (`farm`, `mine`, `market`, `shipyard`) have **5 tiers** (`*_1.tres` through `*_5.tres`) following *Space Empires V* scaling (`Output(L) = Base * (1 + 0.25 * (L - 1))`, `Cost(L) = round(Base * 1.65^(L - 1))`, `RequiredTechLevel = L`, `BuildTime = BaseTime + (L - 1)`):
